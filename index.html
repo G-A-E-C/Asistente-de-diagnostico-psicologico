@@ -956,6 +956,162 @@ Usa un lenguaje técnico, formal y basado en evidencia científica. El informe d
             }
         }
 
+        // Función para generar análisis clínico automático local
+        function generateLocalAnalysis() {
+            const symptoms = capturedData.symptoms;
+            const exclusions = capturedData.exclusions;
+            
+            // Contar síntomas por categoría
+            const categories = {
+                'Fisiológica': 0,
+                'Ánimo': 0,
+                'Estrés': 0,
+                'Sueño': 0
+            };
+            
+            symptoms.forEach(s => {
+                if (categories.hasOwnProperty(s.cat)) {
+                    categories[s.cat]++;
+                }
+            });
+            
+            const totalSymptoms = symptoms.length;
+            
+            // Generar análisis basado en patrones
+            let analysis = '<h3 style="color: var(--primary); margin-top: 30px;">🔍 Análisis Clínico Preliminar</h3>';
+            analysis += '<div style="background:#f8f9fa; padding:20px; border-radius:12px; margin:15px 0;">';
+            
+            // Resumen cuantitativo
+            analysis += `<p><strong>Resumen Cuantitativo:</strong> Se identificaron <strong>${totalSymptoms} síntomas</strong> distribuidos en las siguientes áreas:</p>`;
+            analysis += '<ul style="line-height: 1.8; margin: 10px 0 10px 20px;">';
+            for (let cat in categories) {
+                if (categories[cat] > 0) {
+                    analysis += `<li><strong>${cat}:</strong> ${categories[cat]} síntoma(s)</li>`;
+                }
+            }
+            analysis += '</ul>';
+            
+            // Análisis de patrones clínicos
+            analysis += '<p style="margin-top:20px;"><strong>🧠 Interpretación de Patrones Detectados:</strong></p>';
+            
+            if (totalSymptoms === 0) {
+                analysis += '<p style="color:#666;">No se registraron síntomas específicos en el checklist. Considere realizar una evaluación más exhaustiva o verificar si el paciente minimiza sus síntomas.</p>';
+            } else {
+                // Patrón depresivo
+                if (categories['Ánimo'] >= 2 && categories['Fisiológica'] >= 2) {
+                    analysis += `<p>✓ <strong>Patrón compatible con Trastorno Depresivo:</strong> La combinación de ${categories['Ánimo']} síntomas afectivos y ${categories['Fisiológica']} síntomas fisiológicos sugiere posible episodio depresivo. `;
+                    if (parseInt(capturedData.weeks) >= 2) {
+                        analysis += `La duración de ${capturedData.timeDesc} cumple con el criterio temporal mínimo (2 semanas).`;
+                    } else {
+                        analysis += `⚠️ La duración registrada es menor a 2 semanas, por lo que no cumple criterio temporal para diagnóstico formal.`;
+                    }
+                    analysis += '</p>';
+                }
+                
+                // Patrón ansioso
+                if (categories['Estrés'] >= 2) {
+                    analysis += `<p>✓ <strong>Indicadores de Trastorno de Ansiedad:</strong> Se detectaron ${categories['Estrés']} síntomas relacionados con ansiedad y estrés. `;
+                    if (parseInt(capturedData.weeks) >= 26) {
+                        analysis += `La duración prolongada (${capturedData.timeDesc}) sugiere cronicidad.`;
+                    }
+                    analysis += '</p>';
+                }
+                
+                // Patrón mixto
+                if (categories['Ánimo'] >= 1 && categories['Estrés'] >= 1) {
+                    analysis += '<p>✓ <strong>Comorbilidad Ansioso-Depresiva:</strong> La presencia simultánea de síntomas afectivos y ansiosos es común en la práctica clínica y sugiere considerar diagnóstico dual.</p>';
+                }
+                
+                // Alteraciones del sueño
+                if (categories['Sueño'] >= 1) {
+                    analysis += `<p>✓ <strong>Trastorno del Ritmo Circadiano:</strong> ${categories['Sueño']} alteración(es) del sueño detectada(s). El sueño fragmentado puede ser síntoma primario o secundario a otros trastornos.</p>`;
+                }
+                
+                // Síntomas fisiológicos aislados
+                if (categories['Fisiológica'] >= 2 && categories['Ánimo'] === 0 && categories['Estrés'] === 0) {
+                    analysis += '<p>⚠️ <strong>Síntomas Fisiológicos sin Correlato Psicológico:</strong> Considere descartar causas médicas subyacentes (tiroides, anemia, trastornos metabólicos).</p>';
+                }
+            }
+            
+            // Análisis de exclusiones
+            if (exclusions.length > 0) {
+                analysis += '<p style="margin-top:20px; color:#d32f2f;"><strong>⚠️ Criterios de Exclusión Activos:</strong></p>';
+                analysis += '<ul style="line-height: 1.8; margin: 10px 0 10px 20px; color:#555;">';
+                
+                exclusions.forEach(ex => {
+                    if (ex.includes('sustancias')) {
+                        analysis += '<li><strong>Consumo de sustancias:</strong> Los síntomas pueden ser inducidos o exacerbados por el uso de sustancias psicoactivas. Requiere evaluación toxicológica.</li>';
+                    }
+                    if (ex.includes('enfermedad')) {
+                        analysis += '<li><strong>Condición médica:</strong> Se debe descartar etiología orgánica mediante evaluación médica completa.</li>';
+                    }
+                    if (ex.includes('anteriores')) {
+                        analysis += '<li><strong>Historial diagnóstico:</strong> Los síntomas actuales podrían ser mejor explicados por diagnósticos previos. Revisar expediente clínico.</li>';
+                    }
+                });
+                analysis += '</ul>';
+            }
+            
+            analysis += '</div>';
+            
+            // Conclusión diagnóstica preliminar
+            analysis += '<h3 style="color: var(--primary); margin-top: 25px;">📋 Impresión Diagnóstica Preliminar</h3>';
+            analysis += '<div style="background:#e8f5e9; padding:20px; border-radius:12px; border-left:4px solid var(--success);">';
+            
+            if (totalSymptoms === 0) {
+                analysis += '<p><strong>Conclusión:</strong> Sin evidencia sintomática suficiente para establecer diagnóstico presuntivo en esta evaluación.</p>';
+            } else {
+                analysis += '<p><strong>Hipótesis Diagnósticas a Considerar:</strong></p>';
+                analysis += '<ol style="line-height: 2; margin-left: 20px;">';
+                
+                // Diagnósticos sugeridos según patrones
+                if (categories['Ánimo'] >= 2 && categories['Fisiológica'] >= 2) {
+                    analysis += '<li><strong>F32.x - Episodio Depresivo (CIE-10)</strong><br><small>Gravedad a determinar según número de síntomas y deterioro funcional reportado.</small></li>';
+                }
+                
+                if (categories['Estrés'] >= 2 && parseInt(capturedData.weeks) >= 26) {
+                    analysis += '<li><strong>F41.1 - Trastorno de Ansiedad Generalizada (CIE-10)</strong><br><small>Considerar si cumple criterio de 6 meses de duración.</small></li>';
+                }
+                
+                if (categories['Ánimo'] >= 1 && categories['Estrés'] >= 1) {
+                    analysis += '<li><strong>F41.2 - Trastorno Mixto Ansioso-Depresivo (CIE-10)</strong><br><small>Cuando coexisten ambas sintomatologías sin predominio claro.</small></li>';
+                }
+                
+                if (categories['Sueño'] >= 1 && totalSymptoms <= 3) {
+                    analysis += '<li><strong>G47.x - Trastornos del Sueño (CIE-10)</strong><br><small>Evaluar si es primario o secundario a otro trastorno mental.</small></li>';
+                }
+                
+                if (exclusions.length > 0) {
+                    analysis += '<li><strong>Diagnóstico Diferencial Pendiente</strong><br><small>Requiere descarte de etiología orgánica/sustancias antes de confirmar diagnóstico psiquiátrico.</small></li>';
+                }
+                
+                analysis += '</ol>';
+                
+                // Recomendaciones
+                analysis += '<p style="margin-top:20px;"><strong>📌 Recomendaciones Clínicas:</strong></p>';
+                analysis += '<ul style="line-height: 1.8; margin-left: 20px;">';
+                analysis += '<li>Realizar entrevista clínica estructurada para confirmar criterios DSM-5-TR</li>';
+                analysis += '<li>Aplicar escalas psicométricas: BDI-II (depresión), BAI (ansiedad), ISI (insomnio)</li>';
+                
+                if (exclusions.some(e => e.includes('enfermedad'))) {
+                    analysis += '<li><strong>Interconsulta médica</strong> para descartar causas orgánicas</li>';
+                }
+                
+                if (parseInt(capturedData.age) < 18) {
+                    analysis += '<li>Considerar factores del neurodesarrollo y contexto familiar en población pediátrica</li>';
+                }
+                
+                analysis += '<li>Evaluar riesgo suicida si aplican criterios de depresión mayor</li>';
+                analysis += '<li>Valorar necesidad de intervención farmacológica y/o psicoterapéutica</li>';
+                analysis += '</ul>';
+            }
+            
+            analysis += '<p style="margin-top:20px; font-size:0.85rem; color:#666; font-style:italic;"><strong>Nota:</strong> Este análisis es generado automáticamente con fines de asistencia preliminar. El diagnóstico definitivo debe ser establecido por un profesional de salud mental calificado tras evaluación integral.</p>';
+            analysis += '</div>';
+            
+            return analysis;
+        }
+
         function renderBasicReport(err) {
             const tableRows = capturedData.symptoms.map(s => 
                 `<tr><td><strong>${s.crit}</strong></td><td>${escapeHtml(s.val)}</td><td><span class="status-badge status-yes">Cumple</span></td></tr>`
@@ -966,6 +1122,9 @@ Usa un lenguaje técnico, formal y basado en evidencia científica. El informe d
                     <strong>⚠️ Exclusiones Marcadas:</strong> ${capturedData.exclusions.map(e => escapeHtml(e)).join(', ')}
                    </div>`
                 : '';
+            
+            // Generar análisis automático local
+            const localAnalysis = generateLocalAnalysis();
 
             const html = `
                 ${err ? `<div style="padding:15px; margin-bottom:20px; background:#fff3e0; border-left:4px solid #ff9800; border-radius:8px;">${err}</div>` : ''}
@@ -979,12 +1138,17 @@ Usa un lenguaje técnico, formal y basado en evidencia científica. El informe d
                     <strong>📝 Notas Clínicas:</strong>
                     <p style="margin-top:8px; white-space: pre-wrap;">${escapeHtml(capturedData.notes)}</p>
                 </div>` : ''}
+                
+                <h3 style="color: var(--primary); margin-top: 20px;">📊 Tabla de Síntomas Registrados</h3>
                 <table class="compliance-table">
                     <thead><tr><th>Criterio DSM</th><th>Evidencia</th><th>Estado</th></tr></thead>
                     <tbody>${tableRows || '<tr><td colspan="3" style="text-align:center; padding:20px; color:var(--text-muted);">No se detectaron síntomas positivos.</td></tr>'}</tbody>
                 </table>
-                <div style="margin-top:25px; padding:20px; background:#e3f2fd; border-radius:12px; text-align:center;">
-                    <p style="margin:0; color:#1976d2; font-weight:600;">💡 Tip: Ingresa tu API Key de Gemini arriba para obtener análisis avanzado con diferenciales, códigos CIE y recomendaciones.</p>
+                
+                ${localAnalysis}
+                
+                <div style="margin-top:30px; padding:20px; background:#e3f2fd; border-radius:12px; text-align:center;">
+                    <p style="margin:0; color:#1976d2; font-weight:600;">💡 Tip: Ingresa tu API Key de Gemini arriba para obtener análisis avanzado con mayor precisión diagnóstica, códigos CIE actualizados y recomendaciones terapéuticas específicas.</p>
                     <a href="https://aistudio.google.com/app/apikey" target="_blank" style="display:inline-block; margin-top:10px; color:#1976d2; text-decoration:underline;">Obtener API Key gratuita →</a>
                 </div>
             `;
